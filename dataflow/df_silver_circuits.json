@@ -1,0 +1,108 @@
+{
+	"name": "df_silver_circuits",
+	"properties": {
+		"folder": {
+			"name": "Silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_circuits_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenCircuits"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_circuits_sql",
+						"type": "DatasetReference"
+					},
+					"name": "destinoCircuits"
+				}
+			],
+			"transformations": [
+				{
+					"name": "limpiezaCircuits"
+				},
+				{
+					"name": "filtroCircuits"
+				},
+				{
+					"name": "agregadoCircuits"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          circuitId as string,",
+				"          circuitRef as string,",
+				"          name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          lat as string,",
+				"          lng as string,",
+				"          alt as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenCircuits",
+				"origenCircuits derive(circuitId = toInteger(trim(circuitId)),",
+				"          circuitRef = trim(circuitRef),",
+				"          name = trim(name),",
+				"          location = trim(location),",
+				"          country = trim(country),",
+				"          lat = toDecimal(trim(lat),9,6),",
+				"          lng = toDecimal(trim(lng),9,6),",
+				"          alt = toInteger(trim(alt)),",
+				"          url = trim(url)) ~> limpiezaCircuits",
+				"limpiezaCircuits filter(!isNull(circuitId) && circuitId > 0) ~> filtroCircuits",
+				"filtroCircuits aggregate(groupBy(circuitId),",
+				"     circuitRef = first(circuitRef),",
+				"          name = first(name),",
+				"          location = first(location),",
+				"          country = first(country),",
+				"          lat = first(lat),",
+				"          lng = first(lng),",
+				"          alt = first(alt),",
+				"          url = first(url)) ~> agregadoCircuits",
+				"agregadoCircuits sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          circuitId as string,",
+				"          circuitRef as string,",
+				"          name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          lat as string,",
+				"          lng as string,",
+				"          alt as string,",
+				"          url as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          circuitId,",
+				"          circuitRef,",
+				"          name,",
+				"          location,",
+				"          country,",
+				"          lat,",
+				"          lng,",
+				"          alt,",
+				"          url",
+				"     )) ~> destinoCircuits"
+			]
+		}
+	}
+}

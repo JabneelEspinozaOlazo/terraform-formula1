@@ -1,0 +1,112 @@
+{
+	"name": "df_silver_qualifying",
+	"properties": {
+		"folder": {
+			"name": "Silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_qualifying_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenQualifying"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_qualifying_sql",
+						"type": "DatasetReference"
+					},
+					"name": "destinoQualifying"
+				}
+			],
+			"transformations": [
+				{
+					"name": "limpiezaQualifying"
+				},
+				{
+					"name": "filtroQualifying"
+				},
+				{
+					"name": "agregadoQualifying"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          qualifyId as string,",
+				"          raceId as string,",
+				"          driverId as string,",
+				"          constructorId as string,",
+				"          number as string,",
+				"          position as string,",
+				"          q1 as string,",
+				"          q2 as string,",
+				"          q3 as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenQualifying",
+				"origenQualifying derive(qualifyId = toInteger(trim(qualifyId)),",
+				"          raceId = toInteger(trim(raceId)),",
+				"          driverId = toInteger(trim(driverId)),",
+				"          constructorId = toInteger(trim(constructorId)),",
+				"          number = toInteger(trim(number)),",
+				"          position = toInteger(trim(position)),",
+				"          q1 = iif(trim(q1) == '\\\\N' || trim(q1) == '', toString(null()), toString(trim(q1))),",
+				"          q2 = iif(trim(q2) == '\\\\N' || trim(q2) == '', toString(null()), toString(trim(q2))),",
+				"          q3 = iif(trim(q3) == '\\\\N' || trim(q3) == '', toString(null()), toString(trim(q3)))) ~> limpiezaQualifying",
+				"limpiezaQualifying filter(!isNull(qualifyId) && qualifyId > 0 &&",
+				"!isNull(raceId) && raceId > 0 &&",
+				"!isNull(driverId) && driverId > 0 &&",
+				"!isNull(constructorId) && constructorId > 0 &&",
+				"!isNull(position) && position > 0) ~> filtroQualifying",
+				"filtroQualifying aggregate(groupBy(qualifyId),",
+				"     raceId = first(raceId),",
+				"          driverId = first(driverId),",
+				"          constructorId = first(constructorId),",
+				"          number = first(number),",
+				"          position = first(position),",
+				"          q1 = first(q1),",
+				"          q2 = first(q2),",
+				"          q3 = first(q3)) ~> agregadoQualifying",
+				"agregadoQualifying sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          qualifyId as integer,",
+				"          raceId as integer,",
+				"          driverId as integer,",
+				"          constructorId as integer,",
+				"          number as integer,",
+				"          position as integer,",
+				"          q1 as string,",
+				"          q2 as string,",
+				"          q3 as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          qualifyId,",
+				"          raceId,",
+				"          driverId,",
+				"          constructorId,",
+				"          number,",
+				"          position,",
+				"          q1,",
+				"          q2,",
+				"          q3",
+				"     )) ~> destinoQualifying"
+			]
+		}
+	}
+}

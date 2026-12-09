@@ -1,0 +1,97 @@
+{
+	"name": "df_silver_lap_times",
+	"properties": {
+		"folder": {
+			"name": "Silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_lap_times_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenLapTimes"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_lap_times_sql",
+						"type": "DatasetReference"
+					},
+					"name": "destinoLapTimes"
+				}
+			],
+			"transformations": [
+				{
+					"name": "limpiezaLapTimes"
+				},
+				{
+					"name": "filtroLapTimes"
+				},
+				{
+					"name": "agregadoLapTimes"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          raceId as string,",
+				"          driverId as string,",
+				"          lap as string,",
+				"          position as string,",
+				"          time as string,",
+				"          milliseconds as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenLapTimes",
+				"origenLapTimes derive(raceId = toInteger(trim(raceId)),",
+				"          driverId = toInteger(trim(driverId)),",
+				"          lap = toInteger(trim(lap)),",
+				"          position = toInteger(trim(position)),",
+				"          time = trim(time),",
+				"          milliseconds = toInteger(trim(milliseconds))) ~> limpiezaLapTimes",
+				"limpiezaLapTimes filter(!isNull(raceId) && raceId > 0 &&",
+				"!isNull(driverId) && driverId > 0 &&",
+				"!isNull(lap) && lap > 0 &&",
+				"!isNull(position) && position > 0 &&",
+				"!isNull(milliseconds) && milliseconds > 0) ~> filtroLapTimes",
+				"filtroLapTimes aggregate(groupBy(raceId,",
+				"          driverId,",
+				"          lap),",
+				"     position = first(position),",
+				"          time = first(time),",
+				"          milliseconds = first(milliseconds)) ~> agregadoLapTimes",
+				"agregadoLapTimes sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          raceId as integer,",
+				"          driverId as integer,",
+				"          lap as integer,",
+				"          position as integer,",
+				"          time as string,",
+				"          milliseconds as long",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raceId,",
+				"          driverId,",
+				"          lap,",
+				"          position,",
+				"          time,",
+				"          milliseconds",
+				"     )) ~> destinoLapTimes"
+			]
+		}
+	}
+}

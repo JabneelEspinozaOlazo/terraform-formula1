@@ -1,0 +1,108 @@
+{
+	"name": "df_silver_drivers",
+	"properties": {
+		"folder": {
+			"name": "Silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_drivers_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenDrivers"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_drivers_sql",
+						"type": "DatasetReference"
+					},
+					"name": "destinoDrivers"
+				}
+			],
+			"transformations": [
+				{
+					"name": "limpiezaDrivers"
+				},
+				{
+					"name": "filtroDrivers"
+				},
+				{
+					"name": "agregadoDrivers"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          driverId as string,",
+				"          driverRef as string,",
+				"          number as string,",
+				"          code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as string,",
+				"          nationality as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenDrivers",
+				"origenDrivers derive(driverId = toInteger(trim(driverId)),",
+				"          driverRef = trim(driverRef),",
+				"          number = toInteger(trim(number)),",
+				"          code = iif(trim(code) == '\\\\N', toString(null()), trim(code)),",
+				"          forename = trim(forename),",
+				"          surname = trim(surname),",
+				"          dob = toDate(trim(dob), 'yyyy-MM-dd'),",
+				"          nationality = trim(nationality),",
+				"          url = trim(url)) ~> limpiezaDrivers",
+				"limpiezaDrivers filter(!isNull(driverId) && driverId > 0) ~> filtroDrivers",
+				"filtroDrivers aggregate(groupBy(driverId),",
+				"     driverRef = first(driverRef),",
+				"          number = first(number),",
+				"          code = first(code),",
+				"          forename = first(forename),",
+				"          surname = first(surname),",
+				"          dob = first(dob),",
+				"          nationality = first(nationality),",
+				"          url = first(url)) ~> agregadoDrivers",
+				"agregadoDrivers sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          driverId as integer,",
+				"          driverRef as string,",
+				"          number as integer,",
+				"          code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as date,",
+				"          nationality as string,",
+				"          url as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          driverId,",
+				"          driverRef,",
+				"          number,",
+				"          code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality,",
+				"          url",
+				"     )) ~> destinoDrivers"
+			]
+		}
+	}
+}

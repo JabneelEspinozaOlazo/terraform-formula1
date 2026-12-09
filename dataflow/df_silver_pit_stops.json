@@ -1,0 +1,102 @@
+{
+	"name": "df_silver_pit_stops",
+	"properties": {
+		"folder": {
+			"name": "Silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_pit_stops_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenPitStops"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_pit_stops_sql",
+						"type": "DatasetReference"
+					},
+					"name": "destinoPitStops"
+				}
+			],
+			"transformations": [
+				{
+					"name": "limpiezaPitStops"
+				},
+				{
+					"name": "filtroPitStops"
+				},
+				{
+					"name": "agregadoPitStops"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          raceId as string,",
+				"          driverId as string,",
+				"          stop as string,",
+				"          lap as string,",
+				"          time as string,",
+				"          duration as string,",
+				"          milliseconds as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenPitStops",
+				"origenPitStops derive(raceId = toInteger(trim(raceId)),",
+				"          driverId = toInteger(trim(driverId)),",
+				"          stop = toInteger(trim(stop)),",
+				"          lap = toInteger(trim(lap)),",
+				"          time = trim(time),",
+				"          duration = trim(duration),",
+				"          milliseconds = toInteger(trim(milliseconds))) ~> limpiezaPitStops",
+				"limpiezaPitStops filter(!isNull(raceId) && raceId > 0 &&",
+				"!isNull(driverId) && driverId > 0 &&",
+				"!isNull(stop) && stop > 0 &&",
+				"!isNull(lap) && lap > 0 &&",
+				"!isNull(milliseconds) && milliseconds > 0) ~> filtroPitStops",
+				"filtroPitStops aggregate(groupBy(raceId,",
+				"          driverId,",
+				"          stop),",
+				"     lap = first(lap),",
+				"          time = first(time),",
+				"          duration = first(duration),",
+				"          milliseconds = first(milliseconds)) ~> agregadoPitStops",
+				"agregadoPitStops sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          raceId as integer,",
+				"          driverId as integer,",
+				"          stop as integer,",
+				"          lap as integer,",
+				"          time as string,",
+				"          duration as string,",
+				"          milliseconds as long",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raceId,",
+				"          driverId,",
+				"          stop,",
+				"          lap,",
+				"          time,",
+				"          duration,",
+				"          milliseconds",
+				"     )) ~> destinoPitStops"
+			]
+		}
+	}
+}
