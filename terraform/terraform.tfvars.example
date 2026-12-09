@@ -1,0 +1,27 @@
+# Suscripcion personal de Azure
+subscription_id = "COLOCAR_ID_DE_SUSCRIPCION"
+
+# Region
+location = "centralus"
+
+# Grupo de recursos
+resource_group_name = "gr-ucb-formula1"
+
+# Storage Account
+storage_account_name = "stucbf1tunombre2026"
+
+# Servidor SQL
+sql_server_name = "sql-ucb-formula1-tunombre2026"
+
+# Base de datos
+sql_database_name = "dw_formula_1"
+
+# Credenciales SQL
+sql_admin_user     = "TU_USUARIO"
+sql_admin_password = "TU_CONTRASENA"
+
+# IP publica
+local_ip = "TU_IP_PUBLICA"
+
+# Azure Data Factory
+data_factory_name = "adf-ucb-formula1-tunombre2026"
