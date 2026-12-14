@@ -164,6 +164,15 @@ BEGIN
 END;
 GO
 
+IF OBJECT_ID(N'bronze.status', N'U') IS NULL
+BEGIN
+    CREATE TABLE bronze.[status] (
+        [statusId] NVARCHAR(1000) NULL,
+        [status] NVARCHAR(1000) NULL
+    );
+END;
+GO
+
 -- Verificacion de las tablas creadas.
 SELECT TABLE_SCHEMA, TABLE_NAME
 FROM INFORMATION_SCHEMA.TABLES

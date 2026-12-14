@@ -163,3 +163,14 @@ BEGIN
     );
 END;
 GO
+
+
+IF OBJECT_ID(N'silver.status', N'U') IS NULL
+BEGIN
+    CREATE TABLE silver.[status] (
+        [statusId] INT NULL,
+        [status] NVARCHAR(1000) NULL
+    );
+END;
+GO
+
