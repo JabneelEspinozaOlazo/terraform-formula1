@@ -1,0 +1,73 @@
+{
+	"name": "df_silver_status",
+	"properties": {
+		"folder": {
+			"name": "Silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_status_sql",
+						"type": "DatasetReference"
+					},
+					"name": "origenStatus"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_bronze_status_sql",
+						"type": "DatasetReference"
+					},
+					"name": "destinoStatus"
+				}
+			],
+			"transformations": [
+				{
+					"name": "limpiezaStatus"
+				},
+				{
+					"name": "filtroStatus"
+				},
+				{
+					"name": "agregadoStatus"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          statusId as string,",
+				"          status as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> origenStatus",
+				"origenStatus derive(statusId = toInteger(statusId),",
+				"          status = trim(status)) ~> limpiezaStatus",
+				"limpiezaStatus filter(!isNull(statusId) && !isNull(status)) ~> filtroStatus",
+				"filtroStatus aggregate(groupBy(statusId),",
+				"     status = first(status)) ~> agregadoStatus",
+				"agregadoStatus sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          statusId as string,",
+				"          status as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          statusId,",
+				"          status",
+				"     )) ~> destinoStatus"
+			]
+		}
+	}
+}
