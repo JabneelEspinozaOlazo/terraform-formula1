@@ -1,0 +1,96 @@
+{
+	"name": "df_gold_fact_lap_times",
+	"properties": {
+		"folder": {
+			"name": "Gold"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_lap_times_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_gold_fact_lap_times_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "select1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          raceId as integer,",
+				"          driverId as integer,",
+				"          lap as integer,",
+				"          position as integer,",
+				"          time as string,",
+				"          milliseconds as long",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(lap = toShort(lap),",
+				"          position = toShort(position),",
+				"          milliseconds = toInteger(milliseconds),",
+				"          time = toDecimal(toDouble(milliseconds)/1000.0,8,3)) ~> derivedColumn1",
+				"derivedColumn1 select(mapColumn(",
+				"          raceId,",
+				"          driverId,",
+				"          lap,",
+				"          position,",
+				"          time,",
+				"          milliseconds",
+				"     ),",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> select1",
+				"select1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          lap_time_sk as long,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          lap_number as integer,",
+				"          lap_position as integer,",
+				"          lap_time_ms as integer,",
+				"          lap_time_sec as decimal(8,3),",
+				"          {_loaded_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          race_sk = raceId,",
+				"          driver_sk = driverId,",
+				"          lap_number = lap,",
+				"          lap_position = position,",
+				"          lap_time_ms = milliseconds,",
+				"          lap_time_sec = time",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
