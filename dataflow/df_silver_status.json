@@ -18,7 +18,7 @@
 			"sinks": [
 				{
 					"dataset": {
-						"referenceName": "ds_bronze_status_sql",
+						"referenceName": "ds_silver_status_sql",
 						"type": "DatasetReference"
 					},
 					"name": "destinoStatus"
@@ -52,7 +52,7 @@
 				"agregadoStatus sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
-				"          statusId as string,",
+				"          statusId as integer,",
 				"          status as string",
 				"     ),",
 				"     deletable:false,",

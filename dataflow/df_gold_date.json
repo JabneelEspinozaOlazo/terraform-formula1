@@ -66,13 +66,14 @@
 				"     ),",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true) ~> select1",
-				"select1 derive(full_date = year(full_date),",
+				"select1 derive(date_sk = year(full_date)*10000 + month(full_date)*100 + dayOfMonth(full_date),",
 				"          decade = concat(toString(year(full_date) - year(full_date) % 10), 's'),",
 				"          quarter = toInteger(ceil(month(full_date) / 3.0)),",
 				"          month = month(full_date),",
 				"          month_name = toString(full_date, 'MMMM'),",
 				"          day_of_week = toString(full_date, 'EEEE')) ~> derivedColumn1",
-				"derivedColumn1 aggregate(groupBy(decade,",
+				"derivedColumn1 aggregate(groupBy(date_sk,",
+				"          decade,",
 				"          year,",
 				"          full_date,",
 				"          quarter,",
@@ -99,7 +100,17 @@
 				"     format: 'table',",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     errorHandlingOption: 'stopOnFirstError') ~> sink1"
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          date_sk,",
+				"          full_date,",
+				"          year,",
+				"          decade,",
+				"          quarter,",
+				"          month,",
+				"          month_name,",
+				"          day_of_week",
+				"     )) ~> sink1"
 			]
 		}
 	}
