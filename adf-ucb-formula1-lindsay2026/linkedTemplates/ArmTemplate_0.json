@@ -689,6 +689,39 @@
 			]
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ds_bronze_status_sql')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "sql_dw_formula1",
+					"type": "LinkedServiceReference"
+				},
+				"folder": {
+					"name": "Bronze"
+				},
+				"annotations": [],
+				"type": "AzureSqlTable",
+				"schema": [
+					{
+						"name": "statusId",
+						"type": "nvarchar"
+					},
+					{
+						"name": "status",
+						"type": "nvarchar"
+					}
+				],
+				"typeProperties": {
+					"schema": "bronze",
+					"table": "status"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/sql_dw_formula1')]"
+			]
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/ds_gold_dim_circuit_sql')]",
 			"type": "Microsoft.DataFactory/factories/datasets",
 			"apiVersion": "2018-06-01",
@@ -1193,116 +1226,6 @@
 				"typeProperties": {
 					"schema": "gold",
 					"table": "fact_pit_stops"
-				}
-			},
-			"dependsOn": [
-				"[concat(variables('factoryId'), '/linkedServices/sql_dw_formula1')]"
-			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ds_gold_fact_qualifying_sql')]",
-			"type": "Microsoft.DataFactory/factories/datasets",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"linkedServiceName": {
-					"referenceName": "sql_dw_formula1",
-					"type": "LinkedServiceReference"
-				},
-				"folder": {
-					"name": "Gold"
-				},
-				"annotations": [],
-				"type": "AzureSqlTable",
-				"schema": [
-					{
-						"name": "qualifying_sk",
-						"type": "bigint",
-						"precision": 19
-					},
-					{
-						"name": "qualify_id",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "race_sk",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "date_sk",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "driver_sk",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "constructor_sk",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "circuit_sk",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "car_number",
-						"type": "smallint",
-						"precision": 5
-					},
-					{
-						"name": "qualifying_position",
-						"type": "smallint",
-						"precision": 5
-					},
-					{
-						"name": "q1_ms",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "q2_ms",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "q3_ms",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "best_qualifying_ms",
-						"type": "int",
-						"precision": 10
-					},
-					{
-						"name": "reached_q2",
-						"type": "tinyint",
-						"precision": 3
-					},
-					{
-						"name": "reached_q3",
-						"type": "tinyint",
-						"precision": 3
-					},
-					{
-						"name": "is_pole_position",
-						"type": "tinyint",
-						"precision": 3
-					},
-					{
-						"name": "_loaded_at",
-						"type": "datetime2",
-						"scale": 0
-					}
-				],
-				"typeProperties": {
-					"schema": "gold",
-					"table": "fact_qualifying"
 				}
 			},
 			"dependsOn": [
