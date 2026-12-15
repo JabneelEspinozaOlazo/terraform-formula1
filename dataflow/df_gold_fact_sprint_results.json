@@ -1,0 +1,106 @@
+{
+	"name": "df_gold_fact_sprint_results",
+	"properties": {
+		"folder": {
+			"name": "Gold"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_silver_sprint_results_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_gold_fact_sprint_results_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [],
+			"scriptLines": [
+				"source(output(",
+				"          sprint_result_id as integer,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          status_sk as integer,",
+				"          grid_position as short,",
+				"          final_position as short,",
+				"          position_order as short,",
+				"          points as decimal(6,2),",
+				"          laps_completed as short,",
+				"          sprint_time_ms as long,",
+				"          fastest_lap_ms as integer,",
+				"          is_sprint_win as integer,",
+				"          is_dnf as integer,",
+				"          positions_gained as integer",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     query: 'SELECT DISTINCT\\n    s.resultId AS sprint_result_id,\\n    dr.race_sk,\\n    dt.date_sk,\\n    dd.driver_sk,\\n    dc.constructor_sk,\\n    dci.circuit_sk,\\n    ds.status_sk,\\n\\n    CAST(s.grid AS SMALLINT) AS grid_position,\\n    TRY_CONVERT(SMALLINT, s.position) AS final_position,\\n    CAST(s.positionOrder AS SMALLINT) AS position_order,\\n    CAST(s.points AS DECIMAL(6,2)) AS points,\\n    CAST(COALESCE(s.laps, 0) AS SMALLINT) AS laps_completed,\\n    TRY_CONVERT(BIGINT, s.milliseconds) AS sprint_time_ms,\\n\\n    DATEDIFF(\\n        MILLISECOND,\\n        CAST(\\'00:00:00\\' AS TIME(3)),\\n        TRY_CONVERT(TIME(3), CONCAT(\\'00:\\', s.fastestLapTime))\\n    ) AS fastest_lap_ms,\\n\\n    CASE\\n        WHEN TRY_CONVERT(INT, s.position) = 1 THEN 1\\n        ELSE 0\\n    END AS is_sprint_win,\\n\\n    CASE\\n        WHEN ds.is_finished_flag = 1 THEN 0\\n        ELSE 1\\n    END AS is_dnf,\\n\\n    CASE\\n        WHEN s.grid > 0\\n        AND TRY_CONVERT(INT, s.position) IS NOT NULL\\n        THEN s.grid - TRY_CONVERT(INT, s.position)\\n        ELSE NULL\\n    END AS positions_gained\\n\\nFROM silver.sprint_results s\\n\\nINNER JOIN silver.races r\\n    ON s.raceId = r.raceId\\n\\nINNER JOIN gold.dim_race dr\\n    ON s.raceId = dr.race_id\\n\\nINNER JOIN gold.dim_date dt\\n    ON r.date = dt.full_date\\n\\nINNER JOIN gold.dim_driver dd\\n    ON s.driverId = dd.driver_id\\n\\nINNER JOIN gold.dim_constructor dc\\n    ON s.constructorId = dc.constructor_id\\n\\nINNER JOIN gold.dim_circuit dci\\n    ON r.circuitId = dci.circuit_id\\n\\nINNER JOIN gold.dim_status ds\\n    ON s.statusId = ds.status_id\\n\\nWHERE s.resultId IS NOT NULL\\n    AND s.grid IS NOT NULL\\n    AND s.positionOrder IS NOT NULL\\n    AND s.points >= 0',",
+				"     format: 'query') ~> source1",
+				"source1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          sprint_result_sk as long,",
+				"          sprint_result_id as integer,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          status_sk as integer,",
+				"          grid_position as integer,",
+				"          final_position as integer,",
+				"          position_order as integer,",
+				"          points as decimal(6,2),",
+				"          laps_completed as integer,",
+				"          sprint_time_ms as long,",
+				"          fastest_lap_ms as integer,",
+				"          is_sprint_win as integer,",
+				"          is_dnf as integer,",
+				"          positions_gained as integer,",
+				"          {_loaded_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          sprint_result_id,",
+				"          race_sk,",
+				"          date_sk,",
+				"          driver_sk,",
+				"          constructor_sk,",
+				"          circuit_sk,",
+				"          status_sk,",
+				"          grid_position,",
+				"          final_position,",
+				"          position_order,",
+				"          points,",
+				"          laps_completed,",
+				"          sprint_time_ms,",
+				"          fastest_lap_ms,",
+				"          is_sprint_win,",
+				"          is_dnf,",
+				"          positions_gained",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
